@@ -85,6 +85,8 @@ struct proc {
   struct spinlock lock;
 
   // p->lock must be held when using these:
+  int burst_estimate;     // Positive relative length of the next CPU burst
+  uint64 ready_order;     // Position when entering the ready queue
   uint64 created;         // Time at allocation
   uint64 state_since;     // Time of the last state change
   int has_run;            // First dispatch has been recorded

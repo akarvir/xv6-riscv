@@ -14,6 +14,8 @@ struct proc *initproc;
 
 int nextpid = 1;
 struct spinlock pid_lock;
+static struct spinlock ready_lock;
+static uint64 next_ready;
 
 extern void forkret(void);
 static void freeproc(struct proc *p);
@@ -51,6 +53,7 @@ procinit(void)
 
   initlock(&pid_lock, "nextpid");
   initlock(&wait_lock, "wait_lock");
+  initlock(&ready_lock, "ready_order");
   for (p = proc; p < &proc[NPROC]; p++) {
     initlock(&p->lock, "proc");
     p->state = UNUSED;
@@ -121,6 +124,11 @@ setstate(struct proc *p, enum procstate next)
   }
   if (next == ZOMBIE)
     p->stats.turnaround = now - p->created;
+  if (next == RUNNABLE) {
+    acquire(&ready_lock);
+    p->ready_order = ++next_ready;
+    release(&ready_lock);
+  }
   p->state_since = now;
   p->state = next;
 }
@@ -147,6 +155,7 @@ allocproc(void)
 found:
   p->pid = allocpid();
   p->state = USED;
+  p->burst_estimate = 1;
   p->created = p->state_since = r_time();
   p->has_run = 0;
   memset(&p->stats, 0, sizeof(p->stats));
@@ -300,6 +309,7 @@ kfork(void)
     return -1;
   }
   np->sz = p->sz;
+  np->burst_estimate = p->burst_estimate;
 
   // copy saved user registers.
   *(np->trapframe) = *(p->trapframe);
@@ -474,29 +484,33 @@ scheduler(void)
     intr_on();
     intr_off();
 
-    int found = 0;
+    // Choose the shortest declared burst; break ties by ready-queue order.
+    // Only one process lock is held at a time.
+    struct proc *best = 0;
+    uint64 first = ~0ULL;
+    int shortest = 0x7fffffff;
     for (p = proc; p < &proc[NPROC]; p++) {
       acquire(&p->lock);
-      if (p->state == RUNNABLE) {
-        // Switch to chosen process.  It is the process's job
-        // to release its lock and then reacquire it
-        // before jumping back to us.
-        setstate(p, RUNNING);
-        c->proc = p;
-        swtch(&c->context, &p->context);
-
-        // Don't re-enable interrupts on release.
-        mycpu()->intena = 0;
-
-        // Process is done running for now.
-        // It should have changed its p->state before coming back.
-        c->proc = 0;
-        found = 1;
+      if (p->state == RUNNABLE &&
+          (p->burst_estimate < shortest ||
+           (p->burst_estimate == shortest && p->ready_order < first))) {
+        best = p;
+        first = p->ready_order;
+        shortest = p->burst_estimate;
       }
       release(&p->lock);
     }
-    if (found == 0) {
-      // nothing to run; stop running on this core until an interrupt.
+    if (best != 0) {
+      acquire(&best->lock);
+      if (best->state == RUNNABLE) {
+        setstate(best, RUNNING);
+        c->proc = best;
+        swtch(&c->context, &best->context);
+        mycpu()->intena = 0;
+        c->proc = 0;
+      }
+      release(&best->lock);
+    } else {
       asm volatile("wfi");
     }
   }

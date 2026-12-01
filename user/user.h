@@ -8,6 +8,7 @@ int exit(int) __attribute__((noreturn));
 int wait(int *);
 struct procstats;
 int waitstats(struct procstats *);
+int setburst(int);
 int pipe(int *);
 int write(int, const void *, int);
 int read(int, void *, int);
