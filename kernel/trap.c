@@ -81,7 +81,7 @@ usertrap(void)
   if (killed(p))
     kexit(-1);
 
-  // FIFO is non-preemptive; timer interrupts still update time and wake sleepers.
+  // SJF is non-preemptive; timer interrupts still update time and wake sleepers.
 
   prepare_return();
 

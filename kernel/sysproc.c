@@ -120,3 +120,20 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+// Set a relative CPU-burst estimate and return the previous value.
+// Estimates are inherited across fork and retained across exec.
+uint64
+sys_setburst(void)
+{
+  int estimate;
+  argint(0, &estimate);
+  if (estimate < 1 || estimate > 1000000)
+    return -1;
+  struct proc *p = myproc();
+  acquire(&p->lock);
+  int previous = p->burst_estimate;
+  p->burst_estimate = estimate;
+  release(&p->lock);
+  return previous;
+}

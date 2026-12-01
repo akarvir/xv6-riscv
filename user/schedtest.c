@@ -33,10 +33,14 @@ order_test(int equal)
   for (int i = 0; i < 3; i++) {
     if (equal)
       units[i] = 1;
+    if (setburst(units[i]) < 0)
+      fail();
     pid[i] = fork();
     if (pid[i] < 0)
       fail();
     if (pid[i] == 0) {
+      if (setburst(units[i]) != units[i])
+        fail();
       close(ready[0]);
       close(gate[1]);
       close(done[0]);
@@ -60,9 +64,11 @@ order_test(int equal)
   for (int i = 0; i < 3; i++)
     if (read(done[0], &result[i], 1) != 1)
       fail();
-  printf("%s: completion %c %c %c; expected A B C\n",
-         equal ? "Equal jobs" : "A=3 B=1 C=2", result[0], result[1], result[2]);
-  if (result[0] != 'A' || result[1] != 'B' || result[2] != 'C')
+  char *expected = equal ? "ABC" : "BCA";
+  printf("%s: completion %c %c %c; expected %c %c %c\n",
+         equal ? "Equal jobs" : "A=3 B=1 C=2", result[0], result[1], result[2],
+         expected[0], expected[1], expected[2]);
+  if (memcmp(result, expected, 3) != 0)
     fail();
   printf("Job  Turnaround  Response  Running  Waiting  Sleeping\n");
   for (int i = 0; i < 3; i++) {
@@ -106,7 +112,10 @@ sleep_test(void)
 int
 main(void)
 {
-  printf("FIFO scheduler; one CPU; times are RISC-V counter units\n");
+  printf("SJF scheduler; one CPU; times are RISC-V counter units\n");
+  if (setburst(0) != -1 || setburst(-1) != -1 ||
+      setburst(1000001) != -1)
+    fail();
   order_test(0);
   order_test(1);
   sleep_test();

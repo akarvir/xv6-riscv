@@ -25,6 +25,7 @@ entry("fork");
 entry("exit");
 entry("wait");
 entry("waitstats");
+entry("setburst");
 entry("pipe");
 entry("read");
 entry("write");
