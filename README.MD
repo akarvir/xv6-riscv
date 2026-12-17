@@ -1,46 +1,39 @@
-# Milestone 3: FIFO and SJF
+# Final scheduling evaluation
 
-This repository contains two independently runnable schedulers:
-- `milestone-3-fifo`: non-preemptive FIFO, ordered by entry into the ready queue.
-- `milestone-3-sjf`: non-preemptive SJF, ordered by declared CPU-burst length. Equal estimates use FIFO order.
-
-Both branches preserve the Milestone 2 metrics. Tests use one xv6 CPU.
+RR, FIFO and SJF live in separate kernel files and use the same kernel and Milestone 2 metrics. Select a policy with SCHED=rr, SCHED=fifo or SCHED=sjf. Switching policies automatically rebuilds the affected objects.
 
 ## Ubuntu setup
 
 ```sh
 sudo apt update
-sudo apt install git build-essential qemu-system-misc gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu
-git clone https://github.com/akarvir/xv6-riscv.git
+sudo apt install git build-essential qemu-system-misc gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu python3 python3-matplotlib
+git clone -b milestone-4 https://github.com/akarvir/xv6-riscv.git
 cd xv6-riscv
 ```
 
-## FIFO
+## Demonstration
 
 ```sh
-git switch milestone-3-fifo
-make clean
-make qemu CPUS=1
+make qemu CPUS=1 SCHED=fifo
 ```
 
-At the xv6 prompt, run `schedtest`. With A=3, B=1, C=2 work units, completion must be A B C. Equal jobs must also complete A B C. The sleep/wakeup check must pass, followed by `Scheduler check: PASS`.
+In xv6, run `schedbench 1 convoy` or `schedtest`. Exit with Control+A, then X. Repeat with `SCHED=sjf` and `SCHED=rr`. FIFO runs the long job first; SJF makes the long job wait for both short jobs. RR gives the long job early CPU time and later preempts it. Check timing columns as well as completion order.
 
-## SJF
+`schedtest` checks FIFO/SJF order, equal jobs, sleep/wakeup, estimate validation and inheritance. RR does not promise a particular completion order. `metrics` repeats the Milestone 2 check.
 
-Exit QEMU with Control+A, then X. In Ubuntu:
+## Reproduce all results
 
 ```sh
-git switch milestone-3-sjf
-make clean
-make qemu CPUS=1
+python3 experiments/run.py --repeats 10 --out /tmp/scheduler-results
+python3 experiments/analyze.py --input /tmp/scheduler-results/trials.csv --out /tmp/scheduler-results
 ```
 
-Run `schedtest`. Unequal jobs must complete B C A; equal jobs must complete A B C. Sleep/wakeup must pass, followed by `Scheduler check: PASS`. The SJF test also checks invalid estimates and inheritance.
+The runner performs 30 fresh one-CPU QEMU boots, shuffles policy order with seed 377, and runs eight workloads per boot. The analyzer validates timing relationships and generates summary CSV, JSON and three comparison figures. Raw DATA lines and build logs remain in the output directory. Timing values vary across hosts; reproduce relationships and distributions, not exact counters.
 
-SJF adds `int setburst(int estimate)`, returning the previous estimate or -1 for an invalid value. Valid estimates are relative work units from 1 through 1000000. The default is 1; fork inherits the estimate and exec keeps it. Estimates are supplied by the program, not predicted from past runtime.
+Workloads: equal jobs, long first, short first, staggered arrivals, mixed CPU/sleep activity, inaccurate estimates, and streams of 4 or 20 short jobs beside a long job. Each workload has ten repetitions per policy. A work unit is 30 million volatile loop increments. Sleeping approximates I/O waits; it does not measure a physical device.
 
-## Measurements and limitations
+Waiting is total lifetime RUNNABLE time. Turnaround is creation to exit. The additional start column measures work-start latency from a shared release timestamp. In staggered and stream cases it includes the programmed arrival offset; use simultaneous equal jobs when comparing responsiveness. The timestamp syscall reads the same counter as the kernel metrics.
 
-Run `metrics` to repeat the Milestone 2 check. Times are RISC-V counter units. Waiting means RUNNABLE time; response is creation to first dispatch, including setup before the test's barrier.
+FIFO and SJF are non-preemptive. RR yields on timer interrupts. SJF uses a positive, program-supplied burst estimate, inherited across fork; setburst returns the previous estimate or -1 for values outside 1..1000000. Incorrect estimates can defeat SJF. A finite stream demonstrates delayed long-job service, not proof of infinite starvation. Only one-CPU behavior is evaluated.
 
-Both policies run until exit, blocking, or voluntary yield. Timer interrupts still update time and wake sleepers. An infinite CPU loop can monopolize the CPU. FIFO can delay short jobs behind long jobs; SJF can starve long jobs if short jobs keep arriving. Incorrect estimates can reduce SJF's benefit. Only one-CPU behavior is validated.
+The original milestone-2, milestone-3-fifo and milestone-3-sjf branches and their pull requests remain available.

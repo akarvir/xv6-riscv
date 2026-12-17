@@ -86,6 +86,7 @@ extern uint64 sys_exit(void);
 extern uint64 sys_wait(void);
 extern uint64 sys_waitstats(void);
 extern uint64 sys_setburst(void);
+extern uint64 sys_timestamp(void);
 extern uint64 sys_pipe(void);
 extern uint64 sys_read(void);
 extern uint64 sys_kill(void);
@@ -115,6 +116,7 @@ static uint64 (*syscalls[])(void) = {
   [SYS_wait]    = sys_wait,
   [SYS_waitstats] = sys_waitstats,
   [SYS_setburst] = sys_setburst,
+  [SYS_timestamp] = sys_timestamp,
   [SYS_pipe]    = sys_pipe,
   [SYS_read]    = sys_read,
   [SYS_kill]    = sys_kill,

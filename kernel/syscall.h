@@ -23,3 +23,4 @@
 #define SYS_sync   22
 #define SYS_waitstats 23
 #define SYS_setburst 24
+#define SYS_timestamp 25

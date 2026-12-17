@@ -1,5 +1,10 @@
 K=kernel
 U=user
+SCHED ?= rr
+ifneq ($(filter $(SCHED),rr fifo sjf),$(SCHED))
+$(error SCHED must be rr, fifo, or sjf)
+endif
+.DEFAULT_GOAL := $K/kernel
 
 OBJS = \
   $K/entry.o \
@@ -13,6 +18,7 @@ OBJS = \
   $K/main.o \
   $K/vm.o \
   $K/proc.o \
+  $K/sched_$(SCHED).o \
   $K/swtch.o \
   $K/trampoline.o \
   $K/trap.o \
@@ -135,6 +141,7 @@ UPROGS=\
 	$U/_hello\
 	$U/_metrics\
 	$U/_schedtest\
+	$U/_schedbench\
 	$U/_forktest\
 	$U/_grep\
 	$U/_init\
@@ -205,3 +212,10 @@ check-qemu-version:
 .PHONY: fmt
 fmt:
 	clang-format -i $(wildcard kernel/*.[ch] user/*.[ch] mkfs/*.c)
+
+# Regenerate only when the policy changes, so switching needs no branch or clean.
+.PHONY: FORCE
+kernel/sched_config.h: FORCE
+	@printf '#define SCHED_NAME "$(SCHED)"\n#define SCHED_RR $(if $(filter rr,$(SCHED)),1,0)\n#define SCHED_SJF $(if $(filter sjf,$(SCHED)),1,0)\n' > $@.tmp
+	@cmp -s $@.tmp $@ && rm $@.tmp || mv $@.tmp $@
+$(OBJS) user/schedtest.o user/schedbench.o: kernel/sched_config.h

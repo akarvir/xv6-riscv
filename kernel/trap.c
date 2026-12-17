@@ -1,4 +1,5 @@
 #include "types.h"
+#include "sched_config.h"
 #include "param.h"
 #include "memlayout.h"
 #include "riscv.h"
@@ -81,7 +82,9 @@ usertrap(void)
   if (killed(p))
     kexit(-1);
 
-  // SJF is non-preemptive; timer interrupts still update time and wake sleepers.
+  // Only Round Robin ends a CPU burst on a timer interrupt.
+  if (SCHED_RR && which_dev == 2)
+    yield();
 
   prepare_return();
 
@@ -151,7 +154,8 @@ kerneltrap()
     panic("kerneltrap");
   }
 
-  // A timer interrupt does not end the current CPU burst.
+  if (SCHED_RR && which_dev == 2 && myproc() != 0)
+    yield();
 
   // the yield() may have caused some traps to occur,
   // so restore trap registers for use by kernelvec.S's sepc instruction.

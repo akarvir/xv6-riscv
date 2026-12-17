@@ -5,6 +5,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "defs.h"
+#include "scheduler.h"
 
 struct cpu cpus[NCPU];
 
@@ -471,7 +472,6 @@ kwait(uint64 addr, uint64 statsaddr)
 void
 scheduler(void)
 {
-  struct proc *p;
   struct cpu *c = mycpu();
 
   c->proc = 0;
@@ -484,24 +484,8 @@ scheduler(void)
     intr_on();
     intr_off();
 
-    // Choose the shortest declared burst; break ties by ready-queue order.
-    // Only one process lock is held at a time.
-    struct proc *best = 0;
-    uint64 first = ~0ULL;
-    int shortest = 0x7fffffff;
-    for (p = proc; p < &proc[NPROC]; p++) {
-      acquire(&p->lock);
-      if (p->state == RUNNABLE &&
-          (p->burst_estimate < shortest ||
-           (p->burst_estimate == shortest && p->ready_order < first))) {
-        best = p;
-        first = p->ready_order;
-        shortest = p->burst_estimate;
-      }
-      release(&p->lock);
-    }
+    struct proc *best = sched_pick();
     if (best != 0) {
-      acquire(&best->lock);
       if (best->state == RUNNABLE) {
         setstate(best, RUNNING);
         c->proc = best;
