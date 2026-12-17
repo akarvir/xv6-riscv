@@ -1,0 +1,21 @@
+{
+  "xv6_cpus": 1,
+  "xv6_ram_mb": 128,
+  "repeats": 10,
+  "order_seed": 377,
+  "workloads": [
+    "equal",
+    "convoy",
+    "shortfirst",
+    "staggered",
+    "mixed",
+    "wrong",
+    "stream4",
+    "stream20"
+  ],
+  "units": "RISC-V time counter",
+  "uname": "Linux cs377-vm 6.8.0-147-generic #147-Ubuntu SMP PREEMPT_DYNAMIC Thu Sep 24 11:39:52 UTC 2026 aarch64 aarch64 aarch64 GNU/Linux",
+  "qemu": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)",
+  "gcc": "riscv64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "commit": "822ce1f5c615a699ddc39461dd0312490c6ebba3"
+}
