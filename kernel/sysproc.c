@@ -137,3 +137,10 @@ sys_setburst(void)
   release(&p->lock);
   return previous;
 }
+
+// Read the same clock used by the process metrics.
+uint64
+sys_timestamp(void)
+{
+  return r_time();
+}

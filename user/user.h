@@ -9,6 +9,7 @@ int wait(int *);
 struct procstats;
 int waitstats(struct procstats *);
 int setburst(int);
+uint64 timestamp(void);
 int pipe(int *);
 int write(int, const void *, int);
 int read(int, void *, int);

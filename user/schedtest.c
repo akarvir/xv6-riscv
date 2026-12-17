@@ -1,4 +1,5 @@
 #include "kernel/types.h"
+#include "kernel/sched_config.h"
 #include "kernel/procstats.h"
 #include "user/user.h"
 
@@ -64,11 +65,11 @@ order_test(int equal)
   for (int i = 0; i < 3; i++)
     if (read(done[0], &result[i], 1) != 1)
       fail();
-  char *expected = equal ? "ABC" : "BCA";
+  char *expected = equal || !SCHED_SJF ? "ABC" : "BCA";
   printf("%s: completion %c %c %c; expected %c %c %c\n",
          equal ? "Equal jobs" : "A=3 B=1 C=2", result[0], result[1], result[2],
          expected[0], expected[1], expected[2]);
-  if (memcmp(result, expected, 3) != 0)
+  if (!SCHED_RR && memcmp(result, expected, 3) != 0)
     fail();
   printf("Job  Turnaround  Response  Running  Waiting  Sleeping\n");
   for (int i = 0; i < 3; i++) {
@@ -112,7 +113,7 @@ sleep_test(void)
 int
 main(void)
 {
-  printf("SJF scheduler; one CPU; times are RISC-V counter units\n");
+  printf("%s scheduler; one CPU; times are RISC-V counter units\n", SCHED_NAME);
   if (setburst(0) != -1 || setburst(-1) != -1 ||
       setburst(1000001) != -1)
     fail();

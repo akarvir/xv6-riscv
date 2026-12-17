@@ -26,6 +26,7 @@ entry("exit");
 entry("wait");
 entry("waitstats");
 entry("setburst");
+entry("timestamp");
 entry("pipe");
 entry("read");
 entry("write");
